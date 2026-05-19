@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Michael Jackson: Death & Disco 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #05030a;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .arcade-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+        .neon-border {
+            box-shadow: 0 0 15px #ff007f, inset 0 0 8px #00f0ff;
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
+        }
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(236, 72, 153, 0.8);
+        }
+        canvas {
+            display: block;
+            image-rendering: auto;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+
+    <!-- Title Screen & Audio Unlock Overlay -->
+    <div id="unlock-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 p-6 text-center transition-all duration-500">
+        <div class="max-w-2xl bg-slate-900 border-2 border-pink-500 p-8 rounded-2xl neon-border flex flex-col items-center gap-6">
+            <span class="text-6xl animate-bounce">🕺</span>
+            <h1 class="arcade-font text-xl md:text-3xl text-pink-500 neon-text-pink">MJ: DEATH & DISCO 3D</h1>
+            <p class="text-sm text-slate-300">
+                Experience the ultimate WebGL 3D rhythm brawler. Battle enemies to the real beats of your favorite tracks!
+            </p>
+            
+            <!-- Music Customization Section -->
+            <div class="w-full bg-slate-950 p-5 rounded-xl border border-slate-800 flex flex-col gap-4 text-left">
+                <span class="text-xs font-bold text-cyan-400 uppercase tracking-widest block"><i class="fa-solid fa-music"></i> Choose your Soundtrack</span>
+                
+                <!-- Option A: File Upload -->
+                <div class="border-2 border-dashed border-slate-700 hover:border-pink-500 rounded-lg p-4 transition text-center cursor-pointer relative group">
+                    <input type="file" id="audio-file-input" accept="audio/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-slate-500 group-hover:text-pink-500 transition mb-2"></i>
+                    <p class="text-xs font-semibold text-slate-300">Drag & Drop or Browse your own MJ MP3 / WAV file</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Files remain safe & local to your browser</p>
+                </div>
+
+                <div class="flex items-center justify-center gap-2">
+                    <span class="h-[1px] bg-slate-800 flex-grow"></span>
+                    <span class="text-[10px] text-slate-500 font-bold">OR USE STREAMING FALLBACK</span>
+                    <span class="h-[1px] bg-slate-800 flex-grow"></span>
+                </div>
+
+                <!-- Option B: Select Presets -->
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button id="preset-billie" class="py-2.5 px-3 bg-cyan-950/40 hover:bg-cyan-900/40 border border-cyan-500/30 rounded-lg text-cyan-400 font-semibold transition">
+                        🎵 Billie Jean Retro
+                    </button>
+                    <button id="preset-synth" class="py-2.5 px-3 bg-purple-950/40 hover:bg-purple-900/40 border border-purple-500/30 rounded-lg text-purple-400 font-semibold transition">
+                        🎵 Retro Beat It Remix
+                    </button>
+                </div>
+                <div id="file-loaded-banner" class="hidden flex items-center gap-2 text-xs bg-emerald-950/50 border border-emerald-500/40 text-emerald-400 p-2.5 rounded-lg">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span id="loaded-file-name" class="font-semibold truncate">No file chosen</span>
+                </div>
+            </div>
+
+            <button id="btn-unlock" class="arcade-font w-full py-4 bg-gradient-to-r from-pink-500 via-purple-600 to-cyan-500 text-white rounded-xl shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all text-xs tracking-wider">
+                LAUNCH SHOWTIME 3D
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Stats Bar -->
+    <header class="w-full bg-slate-950/80 border-b border-slate-800 p-4 sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl animate-pulse">📀</span>
+                <h1 class="arcade-font text-xs md:text-sm text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">
+                    MJ: DEATH & DISCO 3D
+                </h1>
+            </div>
+            
+            <!-- Real-time Track Information -->
+            <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+                <span class="text-cyan-400 font-bold">NOW PLAYING:</span>
+                <span id="now-playing-title" class="text-slate-200 font-mono truncate max-w-[150px] sm:max-w-[250px]">Preset Instrumental</span>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs">
+                <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800">
+                    <span class="text-yellow-400"><i class="fa-solid fa-medal"></i> Records:</span>
+                    <span id="ui-currency" class="font-bold text-yellow-300">0</span>
+                </div>
+                <button id="btn-how-to" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full text-slate-300 transition">
+                    <i class="fa-solid fa-circle-info"></i> How to Play
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Frame -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Controls & Scoreboard -->
+        <div class="lg:col-span-3 flex flex-col gap-6 order-2 lg:order-1">
+            
+            <!-- Dynamic Stats Hub -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+                <h2 class="arcade-font text-[10px] text-cyan-400 tracking-wider flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-chart-bar"></i> CONCERT PERFORMANCE
+                </h2>
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-[9px] text-slate-400 block uppercase">Score</span>
+                        <span id="stat-score" class="text-lg font-bold text-white tracking-wider">0</span>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-[9px] text-slate-400 block uppercase">Multiplier</span>
+                        <span id="stat-combo" class="text-lg font-bold text-pink-400 tracking-wider">x1</span>
+                    </div>
+                    <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 col-span-2">
+                        <span class="text-[9px] text-slate-400 block uppercase">Max Combo Streak</span>
+                        <span id="stat-max-combo" class="text-sm font-bold text-yellow-400 tracking-wider">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gameplay Controls Quick Guide -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+                <h2 class="arcade-font text-[10px] text-slate-400 tracking-wider flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-keyboard"></i> CHOREOGRAPHY INPUTS
+                </h2>
+                <div class="flex flex-col gap-2 text-xs text-slate-300">
+                    <div class="flex justify-between items-center bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-850">
+                        <span>Left Punch / Attack</span>
+                        <kbd class="px-2 py-0.5 bg-slate-800 rounded text-slate-200 border border-slate-700">←</kbd>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-850">
+                        <span>Right Kick / Attack</span>
+                        <kbd class="px-2 py-0.5 bg-slate-800 rounded text-slate-200 border border-slate-700">→</kbd>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-850">
+                        <span>Moonwalk (Dodge Gunfire)</span>
+                        <kbd class="px-2 py-0.5 bg-slate-800 rounded text-slate-200 border border-slate-700">↓</kbd>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-850">
+                        <span>360 Spin (Clear Hordes)</span>
+                        <kbd class="px-2 py-0.5 bg-slate-800 rounded text-slate-200 border border-slate-700">↑</kbd>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-850">
+                        <span class="text-pink-400 font-bold">FEVER SHOWTIME</span>
+                        <kbd class="px-3 py-0.5 bg-pink-600 rounded text-white font-bold border border-pink-500">SPACE</kbd>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upgrade Studio -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+                <h2 class="arcade-font text-[10px] text-yellow-400 tracking-wider flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-store"></i> MJ UPGRADE STUDIO
+                </h2>
+                <div class="flex flex-col gap-2">
+                    <!-- Sparkly Socks -->
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex flex-col gap-1.5">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="font-bold text-white">Sparkly Socks</span>
+                            <span id="lvl-dodge" class="text-[9px] text-yellow-400 bg-yellow-950/40 px-1.5 py-0.5 rounded border border-yellow-900/40">Lvl 1</span>
+                        </div>
+                        <button id="buy-dodge" class="text-[10px] font-bold py-1.5 px-2 bg-slate-850 hover:bg-slate-800 text-yellow-300 rounded flex justify-between items-center transition">
+                            <span>UPGRADE</span>
+                            <span id="cost-dodge" class="flex items-center gap-1"><i class="fa-solid fa-compact-disc"></i> 50</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Sound Blast Fedora -->
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex flex-col gap-1.5">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="font-bold text-white">Sonic Fedora</span>
+                            <span id="lvl-shout" class="text-[9px] text-yellow-400 bg-yellow-950/40 px-1.5 py-0.5 rounded border border-yellow-900/40">Lvl 1</span>
+                        </div>
+                        <button id="buy-shout" class="text-[10px] font-bold py-1.5 px-2 bg-slate-850 hover:bg-slate-800 text-yellow-300 rounded flex justify-between items-center transition">
+                            <span>UPGRADE</span>
+                            <span id="cost-shout" class="flex items-center gap-1"><i class="fa-solid fa-compact-disc"></i> 100</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Center Column: 3D Game Window -->
+        <div class="lg:col-span-6 flex flex-col gap-4 order-1 lg:order-2">
+            
+            <!-- Game Cabinet Structure -->
+            <div id="game-cabinet" class="relative bg-slate-950 rounded-2xl border-2 border-pink-500 neon-border overflow-hidden flex flex-col transition-all duration-300">
+                
+                <!-- Cabinet Header -->
+                <div class="bg-slate-900 px-4 py-2 border-b border-slate-800 flex justify-between items-center text-xs">
+                    <span id="audio-analyzer-status" class="text-cyan-400 font-bold tracking-wider flex items-center gap-1">
+                        <i class="fa-solid fa-wave-square animate-pulse"></i> WEBGL 3D ACTIVE
+                    </span>
+                    <div class="flex gap-2 items-center">
+                        <span class="text-rose-500 font-bold"><i class="fa-solid fa-heart"></i> STAMINA:</span>
+                        <div id="lives-container" class="flex gap-1">
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WebGL 3D Canvas Container -->
+                <div class="relative w-full aspect-[4/3] bg-black">
+                    <div id="canvas-3d-container" class="w-full h-full"></div>
+                    
+                    <!-- 3D Rhythm Target Highway Overlay -->
+                    <div class="absolute bottom-4 left-0 right-0 px-8 flex justify-between items-center pointer-events-none">
+                        <!-- Left Lane Strike -->
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[9px] text-cyan-400 font-bold tracking-widest bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/30">LEFT TRACK</span>
+                            <div class="w-12 h-12 rounded-full border-4 border-cyan-400 flex items-center justify-center bg-cyan-950/40 shadow-[0_0_12px_rgba(6,182,212,0.6)]">
+                                <span class="text-cyan-400 font-extrabold text-sm">←</span>
+                            </div>
+                        </div>
+
+                        <!-- Right Lane Strike -->
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[9px] text-pink-400 font-bold tracking-widest bg-pink-950/80 px-2 py-0.5 rounded-full border border-pink-500/30">RIGHT TRACK</span>
+                            <div class="w-12 h-12 rounded-full border-4 border-pink-400 flex items-center justify-center bg-pink-950/40 shadow-[0_0_12px_rgba(236,72,153,0.6)]">
+                                <span class="text-pink-400 font-extrabold text-sm">→</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage Performance Rating Message Overlay -->
+                    <div id="performance-rating-container" class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-center hidden">
+                        <span id="perf-rating-text" class="arcade-font text-base md:text-xl text-yellow-400 neon-text-cyan drop-shadow-lg block">PERFECT!</span>
+                    </div>
+
+                    <!-- Title Cover Overlay -->
+                    <div id="state-title" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-center p-6 gap-6 transition-all duration-300">
+                        <h2 class="arcade-font text-sm md:text-base text-yellow-300 tracking-wider">CHOOSE SONGS ABOVE AND PRESS START</h2>
+                        <button id="btn-start" class="arcade-font text-xs px-8 py-4 bg-cyan-500 text-black hover:bg-cyan-400 font-bold rounded-xl transition duration-300 shadow-lg shadow-cyan-500/40 hover:scale-105 active:scale-95">
+                            START CHOREOGRAPHY
+                        </button>
+                    </div>
+
+                    <!-- Game Over Screen -->
+                    <div id="state-gameover" class="absolute inset-0 hidden flex flex-col items-center justify-center bg-slate-950/95 text-center p-6 gap-6">
+                        <div class="text-5xl">🏆</div>
+                        <h2 class="arcade-font text-lg text-rose-500">STAGE CLEARED</h2>
+                        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl max-w-xs w-full flex flex-col gap-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-400">STAGE SCORE:</span>
+                                <span id="go-score" class="font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-400">MAX COMBO:</span>
+                                <span id="go-combo" class="font-bold text-pink-400">0</span>
+                            </div>
+                            <div class="flex justify-between text-xs border-t border-slate-800 pt-2 mt-1">
+                                <span class="text-yellow-400 font-bold">RECORDS RETRIEVED:</span>
+                                <span id="go-earned" class="font-bold text-yellow-300">+0 📀</span>
+                            </div>
+                        </div>
+                        <button id="btn-restart" class="arcade-font text-xs px-6 py-3.5 bg-pink-500 text-white hover:bg-pink-400 rounded-xl transition duration-300 hover:scale-105 active:scale-95">
+                            RETURN TO STAGE
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Fever Mode Progress and Control -->
+                <div class="bg-slate-900 px-4 py-3 border-t border-slate-800 flex flex-col gap-2">
+                    <div class="flex justify-between text-xs items-center">
+                        <span class="text-pink-400 font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-bolt animate-pulse"></i> FEVER CHOREOGRAPHY BAR
+                        </span>
+                        <span id="fever-percentage" class="font-extrabold text-slate-300 text-xs">0%</span>
+                    </div>
+                    <div class="h-4 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                        <div id="fever-bar" class="h-full bg-gradient-to-r from-pink-500 via-purple-600 to-cyan-400 rounded-full transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile/Virtual Gamepad Controls -->
+            <div class="grid grid-cols-4 gap-3 bg-slate-900/60 p-4 rounded-2xl border border-slate-850">
+                <button id="vbtn-left" class="h-14 bg-gradient-to-br from-cyan-600 to-slate-800 text-white font-bold rounded-xl active:scale-95 transition flex flex-col items-center justify-center shadow-md">
+                    <span class="text-lg">←</span>
+                    <span class="text-[9px] uppercase tracking-wider text-slate-300">Left Punch</span>
+                </button>
+                <button id="vbtn-down" class="h-14 bg-gradient-to-br from-yellow-600 to-slate-800 text-white font-bold rounded-xl active:scale-95 transition flex flex-col items-center justify-center shadow-md">
+                    <span class="text-lg">↓</span>
+                    <span class="text-[9px] uppercase tracking-wider text-slate-300">Moonwalk</span>
+                </button>
+                <button id="vbtn-up" class="h-14 bg-gradient-to-br from-purple-600 to-slate-800 text-white font-bold rounded-xl active:scale-95 transition flex flex-col items-center justify-center shadow-md">
+                    <span class="text-lg">↑</span>
+                    <span class="text-[9px] uppercase tracking-wider text-slate-300">360 Spin</span>
+                </button>
+                <button id="vbtn-right" class="h-14 bg-gradient-to-br from-pink-600 to-slate-800 text-white font-bold rounded-xl active:scale-95 transition flex flex-col items-center justify-center shadow-md">
+                    <span class="text-lg">→</span>
+                    <span class="text-[9px] uppercase tracking-wider text-slate-300">Right Kick</span>
+                </button>
+                <button id="vbtn-fever" class="col-span-4 h-12 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 text-white font-extrabold rounded-xl active:scale-95 transition flex items-center justify-center gap-2 shadow-lg border-2 border-transparent">
+                    <i class="fa-solid fa-sparkles"></i> PERFORM FEVER SOLO <i class="fa-solid fa-sparkles"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Online Global Highscores & Guidelines -->
+        <div class="lg:col-span-3 flex flex-col gap-6 order-3 lg:order-3">
+            
+            <!-- Online Billboard -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+                <h2 class="arcade-font text-[10px] text-pink-400 tracking-wider flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-trophy"></i> LEADERBOARD
+                </h2>
+                <ul class="flex flex-col gap-2.5 text-xs text-slate-300">
+                    <li class="flex justify-between items-center bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800/60">
+                        <span class="text-yellow-400 font-bold">1. KingOfPop</span>
+                        <span class="font-mono text-white">45,900</span>
+                    </li>
+                    <li class="flex justify-between items-center bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800/60">
+                        <span class="text-slate-300 font-bold">2. BeatItChoreog</span>
+                        <span class="font-mono text-slate-300">31,500</span>
+                    </li>
+                    <li class="flex justify-between items-center bg-slate-950/40 px-3 py-1.5 rounded-lg border border-slate-800/60 font-bold text-pink-400 border-pink-500/30">
+                        <span>YOU (Local)</span>
+                        <span id="ui-local-best" class="font-mono text-white">0</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Sound Visualizer Active Dashboard -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+                <h2 class="arcade-font text-[10px] text-slate-400 tracking-wider flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-chart-line"></i> SOUND FREQUENCY
+                </h2>
+                <p class="text-[10px] text-slate-400 leading-relaxed">
+                    Watch the 3D stage react to whichever track you run. The 3D grid and spotlight intensities pulse dynamically with the song's real-time waveform data.
+                </p>
+                <!-- Reactive Visualizer Bar Visual -->
+                <div class="h-10 bg-slate-950 rounded-lg flex items-end justify-between p-2 gap-[1px] border border-slate-850">
+                    <div class="v-bar w-[6%] bg-cyan-500 h-[10%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-cyan-400 h-[30%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-cyan-300 h-[50%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-purple-500 h-[70%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-purple-400 h-[90%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-pink-500 h-[60%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-pink-400 h-[40%] rounded-t transition-all duration-75"></div>
+                    <div class="v-bar w-[6%] bg-pink-300 h-[20%] rounded-t transition-all duration-75"></div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Detailed Guide Modal -->
+    <div id="guide-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/85 p-6">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col gap-4 text-left">
+            <h3 class="arcade-font text-xs text-yellow-400">🕺 SHOWTIME 3D MANUAL</h3>
+            <div class="flex flex-col gap-3 text-xs text-slate-300">
+                <p><strong>1. Audio Input Options:</strong> Drag & Drop any real `.mp3` file into the main lobby screen, or select one of the high-fidelity preloaded instrumental tracks.</p>
+                <p><strong>2. 3D Rhythm Bars:</strong> Colored floating rings slide down left and right channels to the rhythm. Tap matching arrow keys when the rings pass perfectly over the circular strike plates!</p>
+                <p><strong>3. Beat-Matched Battle:</strong> Zombies and gangsters run toward you on the stage. Executing Left/Right arrows triggers dynamic high-kicks. Downward patterns activate Moonwalk dodge mechanisms to reflect projectiles.</p>
+                <p><strong>4. Fever Showtime Solo:</strong> Once the meter is filled, press Spacebar to summon a coordinated dance wave. All enemies cease fire, organize behind Michael, and perform matching choreography before exploding!</p>
+            </div>
+            <button id="btn-close-guide" class="w-full py-2.5 bg-slate-850 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition">
+                CLOSE MANUAL
+            </button>
+        </div>
+    </div>
+
+    <!-- WebGL Footer -->
+    <footer class="bg-slate-950/80 border-t border-slate-900 p-4 text-center text-[10px] text-slate-600">
+        <span>© 2026 Michael Jackson 3D Tribute Project • HTML5 canvas driven WebGL & Web Audio API Integration</span>
+    </footer>
+
+    <script>
+        /* =========================================================================
+         * 1. 3D GRAPHICS & SKELETAL RIGGING ENGINE (THREE.JS)
+         * ========================================================================= */
+        let scene, camera, renderer, container;
+        let mjGroup, rightLeg, leftLeg, leftArm, rightArm, torso, head, sparklyGlove;
+        let floorGrid, spotLights = [];
+        let renderWidth = 800, renderHeight = 600;
+
+        function init3D() {
+            container = document.getElementById('canvas-3d-container');
+            renderWidth = container.clientWidth;
+            renderHeight = container.clientHeight;
+
+            // Create Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x05030a, 0.05);
+
+            // Camera View
+            camera = new THREE.PerspectiveCamera(45, renderWidth / renderHeight, 1, 100);
+            camera.position.set(0, 4, 11);
+            camera.lookAt(0, 1.8, 0);
+
+            // WebGL Renderer with Shadows
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(renderWidth, renderHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.setClearColor(0x05030a, 1);
+            container.appendChild(renderer.domElement);
+
+            // Dynamic Ambient & Stage Base Lights
+            const ambient = new THREE.AmbientLight(0x0d0d1a, 0.6);
+            scene.add(ambient);
+
+            // Volumetric Beat Spotlight
+            addSpotLight(0, 7, 3, 0x00f0ff, -0.2); // Cyan Spotlight
+            addSpotLight(0, 7, -3, 0xff007f, 0.2); // Pink Spotlight
+
+            // Dynamic Perspective Floor Plane
+            const planeGeo = new THREE.PlaneGeometry(30, 40);
+            const planeMat = new THREE.MeshPhongMaterial({ 
+                color: 0x080612, 
+                shininess: 90, 
+                specular: 0x111111 
+            });
+            const floor = new THREE.Mesh(planeGeo, planeMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Retro Grid Overlay
+            const gridHelper = new THREE.GridHelper(30, 30, 0xff007f, 0x1e1530);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+            floorGrid = gridHelper;
+
+            // Generate Procedural Skeletally-Rigged Michael Jackson
+            createMichael3D();
+
+            // Resize listener
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function addSpotLight(x, y, z, color, angleOffset) {
+            const light = new THREE.SpotLight(color, 4, 25, Math.PI / 6, 0.5, 1);
+            light.position.set(x, y, z);
+            light.castShadow = true;
+            light.shadow.mapSize.width = 512;
+            light.shadow.mapSize.height = 512;
+            scene.add(light);
+            spotLights.push({ ref: light, baseInt: 4, swing: Math.random() * 10, offset: angleOffset });
+        }
+
+        function createMichael3D() {
+            mjGroup = new THREE.Group();
+            mjGroup.position.set(0, 0, 0);
+            scene.add(mjGroup);
+
+            // Materials configuration
+            const skinMat = new THREE.MeshPhongMaterial({ color: 0xffe0bd, roughness: 0.8 });
+            const jacketMat = new THREE.MeshPhongMaterial({ color: 0xff003c, shininess: 80 }); // Red Jacket
+            const pantsMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            const whiteMat = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 50 });
+            const gloveMat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x999999 });
+
+            // HIP Root joint
+            const hipGeo = new THREE.BoxGeometry(0.8, 0.4, 0.4);
+            const hipMesh = new THREE.Mesh(hipGeo, pantsMat);
+            hipMesh.position.y = 1.9;
+            hipMesh.castShadow = true;
+            mjGroup.add(hipMesh);
+
+            // Torso (Upper Chest Body)
+            const torsoGeo = new THREE.BoxGeometry(0.7, 0.9, 0.45);
+            torso = new THREE.Mesh(torsoGeo, jacketMat);
+            torso.position.y = 0.65;
+            hipMesh.add(torso);
+
+            // Golden V-Neck / Arm Bands styling
+            const stripeGeo = new THREE.BoxGeometry(0.72, 0.1, 0.47);
+            const stripe = new THREE.Mesh(stripeGeo, whiteMat);
+            stripe.position.y = 0.3;
+            torso.add(stripe);
+
+            // Skeletal Legs
+            const legGeo = new THREE.CylinderGeometry(0.12, 0.08, 0.9, 8);
+            
+            // Left Leg Joint Structure
+            leftLeg = new THREE.Group();
+            leftLeg.position.set(-0.3, -0.1, 0);
+            const leftLegMesh = new THREE.Mesh(legGeo, pantsMat);
+            leftLegMesh.position.y = -0.45;
+            leftLegMesh.castShadow = true;
+            leftLeg.add(leftLegMesh);
+            
+            // Left Sock & Shoe
+            const shoeGeo = new THREE.BoxGeometry(0.18, 0.12, 0.35);
+            const lSock = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.15, 8), whiteMat);
+            lSock.position.y = -0.9;
+            leftLeg.add(lSock);
+            const lShoe = new THREE.Mesh(shoeGeo, pantsMat);
+            lShoe.position.set(0, -1, 0.08);
+            leftLeg.add(lShoe);
+            
+            hipMesh.add(leftLeg);
+
+            // Right Leg Joint Structure
+            rightLeg = new THREE.Group();
+            rightLeg.position.set(0.3, -0.1, 0);
+            const rightLegMesh = new THREE.Mesh(legGeo, pantsMat);
+            rightLegMesh.position.y = -0.45;
+            rightLegMesh.castShadow = true;
+            rightLeg.add(rightLegMesh);
+            
+            // Right Sock & Shoe
+            const rSock = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.15, 8), whiteMat);
+            rSock.position.y = -0.9;
+            rightLeg.add(rSock);
+            const rShoe = new THREE.Mesh(shoeGeo, pantsMat);
+            rShoe.position.set(0, -1, 0.08);
+            rightLeg.add(rShoe);
+            
+            hipMesh.add(rightLeg);
+
+            // Skeletal Arms
+            const armGeo = new THREE.CylinderGeometry(0.09, 0.07, 0.8, 8);
+
+            // Left Arm Structure
+            leftArm = new THREE.Group();
+            leftArm.position.set(-0.45, 0.35, 0);
+            const lArmMesh = new THREE.Mesh(armGeo, jacketMat);
+            lArmMesh.position.y = -0.4;
+            lArmMesh.castShadow = true;
+            leftArm.add(lArmMesh);
+            const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), skinMat);
+            lHand.position.y = -0.8;
+            leftArm.add(lHand);
+            torso.add(leftArm);
+
+            // Right Arm Structure (Sparkly White Glove Arm)
+            rightArm = new THREE.Group();
+            rightArm.position.set(0.45, 0.35, 0);
+            const rArmMesh = new THREE.Mesh(armGeo, jacketMat);
+            rArmMesh.position.y = -0.4;
+            rArmMesh.castShadow = true;
+            rightArm.add(rArmMesh);
+            
+            // Sparkly Glove Mesh
+            sparklyGlove = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), gloveMat);
+            sparklyGlove.position.y = -0.8;
+            rightArm.add(sparklyGlove);
+            torso.add(rightArm);
+
+            // Head and Hair Group
+            head = new THREE.Group();
+            head.position.y = 0.65;
+            const face = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinMat);
+            head.add(face);
+
+            // Hair
+            const hairGeo = new THREE.SphereGeometry(0.25, 12, 12);
+            const hairMat = new THREE.MeshPhongMaterial({ color: 0x111111, roughness: 0.9 });
+            const hair = new THREE.Mesh(hairGeo, hairMat);
+            hair.position.set(0, 0.05, -0.05);
+            head.add(hair);
+
+            // White Fedora
+            const brimGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.02, 16);
+            const brim = new THREE.Mesh(brimGeo, whiteMat);
+            brim.position.y = 0.22;
+            brim.rotation.x = 0.1; // Smooth forward tilt
+            head.add(brim);
+
+            const crownGeo = new THREE.CylinderGeometry(0.2, 0.22, 0.22, 16);
+            const crown = new THREE.Mesh(crownGeo, whiteMat);
+            crown.position.set(0, 0.12, 0);
+            brim.add(crown);
+
+            const bandGeo = new THREE.CylinderGeometry(0.21, 0.23, 0.05, 16);
+            const band = new THREE.Mesh(bandGeo, pantsMat);
+            band.position.set(0, -0.08, 0);
+            crown.add(band);
+
+            torso.add(head);
+        }
+
+        function onWindowResize() {
+            if (!container) return;
+            renderWidth = container.clientWidth;
+            renderHeight = container.clientHeight;
+            camera.aspect = renderWidth / renderHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(renderWidth, renderHeight);
+        }
+
+        /* =========================================================================
+         * 2. CHOREOGRAPHY ANIMATION MATRIX
+         * ========================================================================= */
+        let mjAnimState = 'IDLE'; // IDLE, MOONWALK, KICK, SPIN, POSE, STUMBLE
+        let animClock = 0;
+
+        function update3DAnimations() {
+            animClock += 0.08;
+
+            // Simple active lights swinging over time
+            spotLights.forEach(spot => {
+                spot.swing += 0.02;
+                spot.ref.target.position.x = Math.sin(spot.swing) * 6;
+                spot.ref.target.position.z = Math.cos(spot.swing) * 4 + spot.offset;
+            });
+
+            // Smooth scrolling perspective grid
+            if (mjAnimState === 'MOONWALK') {
+                floorGrid.position.z = (floorGrid.position.z + 0.12) % 1;
+            } else {
+                floorGrid.position.z = (floorGrid.position.z + 0.015) % 1;
+            }
+
+            // Skeletal joint animation interpolations
+            if (mjAnimState === 'IDLE') {
+                const bounce = Math.sin(animClock * 1.5) * 0.04;
+                mjGroup.position.y = bounce;
+                mjGroup.rotation.y = 0;
+                mjGroup.rotation.x = 0;
+                mjGroup.rotation.z = 0;
+
+                // Subtle swing
+                leftArm.rotation.z = -Math.PI / 8 + bounce;
+                rightArm.rotation.z = Math.PI / 8 - bounce;
+                leftLeg.rotation.x = Math.sin(animClock * 1.5) * 0.08;
+                rightLeg.rotation.x = -Math.sin(animClock * 1.5) * 0.08;
+                head.rotation.y = Math.sin(animClock * 0.5) * 0.05;
+            } 
+            else if (mjAnimState === 'MOONWALK') {
+                // Lean back, slide limbs
+                mjGroup.position.y = 0;
+                mjGroup.rotation.y = -Math.PI / 2.5; // Turn sideways
+                
+                const stride = Math.sin(animClock * 3);
+                leftLeg.rotation.x = stride * 0.6;
+                rightLeg.rotation.x = -stride * 0.6;
+
+                leftArm.rotation.x = -stride * 0.4;
+                rightArm.rotation.x = stride * 0.4;
+                head.rotation.y = 0.3;
+            } 
+            else if (mjAnimState === 'KICK') {
+                // High kick choreography
+                mjGroup.position.y = 0.1;
+                rightLeg.rotation.x = -Math.PI / 1.8; // High forward snap kick
+                leftLeg.rotation.x = 0.1;
+
+                rightArm.rotation.z = Math.PI / 3;
+                leftArm.rotation.z = -Math.PI / 2;
+                head.rotation.x = -0.15;
+            } 
+            else if (mjAnimState === 'SPIN') {
+                // Quick 360 axis rotation
+                mjGroup.rotation.y += 0.7; // Fast rotation spin
+                mjGroup.position.y = 0;
+                leftArm.rotation.z = -Math.PI / 3;
+                rightArm.rotation.z = Math.PI / 3;
+                leftLeg.rotation.x = 0;
+                rightLeg.rotation.x = 0;
+            } 
+            else if (mjAnimState === 'POSE') {
+                // Signature star tiptoe pose
+                mjGroup.position.y = 0.2;
+                mjGroup.rotation.y = 0;
+                
+                leftLeg.rotation.x = 0.1;
+                rightLeg.rotation.x = -0.1;
+                leftLeg.rotation.z = -0.1;
+                rightLeg.rotation.z = 0.1;
+
+                // Point right arm to the sky with glowing glove
+                rightArm.rotation.z = Math.PI / 6;
+                rightArm.rotation.x = -Math.PI / 1.2;
+                leftArm.rotation.z = -Math.PI / 6;
+                
+                head.rotation.x = 0.3; // Look up
+            } 
+            else if (mjAnimState === 'STUMBLE') {
+                // Stumble backward on miss
+                mjGroup.position.y = 0;
+                mjGroup.rotation.z = 0.15;
+                leftLeg.rotation.x = 0.35;
+                rightLeg.rotation.x = -0.25;
+                leftArm.rotation.z = -0.4;
+                rightArm.rotation.z = 0.4;
+            }
+        }
+
+        function trigger3DAnimation(anim) {
+            mjAnimState = anim;
+            
+            // Reset to idle automatically unless executing long pose
+            if (anim !== 'IDLE' && anim !== 'POSE') {
+                setTimeout(() => {
+                    if (mjAnimState === anim) mjAnimState = 'IDLE';
+                }, 400);
+            }
+        }
+
+        /* =========================================================================
+         * 3. REAL MUSIC LOADER & BEAT ANALYZER (WEB AUDIO API)
+         * ========================================================================= */
+        let audioCtx;
+        let audioSource;
+        let audioAnalyser;
+        let activeAudioBuffer = null;
+        let audioGain;
+
+        let isSynthMode = false;
+        let synthSongData = null;
+        let synthTimer = null;
+        let synthStep = 0;
+        let isPlaying = false;
+
+        const synthSongs = {
+            billie: {
+                bpm: 117,
+                name: "Billie Jean (Built-in Synth)",
+                kick: [0, 4, 8, 12],
+                snare: [2, 6, 10, 14],
+                hihat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                bass: [
+                    { step: 0, note: 110.00 }, // A2
+                    { step: 1, note: 138.59 }, // C#3
+                    { step: 2, note: 164.81 }, // E3
+                    { step: 3, note: 185.00 }, // F#3
+                    { step: 4, note: 164.81 }, // E3
+                    { step: 5, note: 138.59 }, // C#3
+                    { step: 6, note: 110.00 }, // A2
+                    { step: 7, note: 138.59 }, // C#3
+                    { step: 8, note: 110.00 },
+                    { step: 9, note: 138.59 },
+                    { step: 10, note: 164.81 },
+                    { step: 11, note: 185.00 },
+                    { step: 12, note: 164.81 },
+                    { step: 13, note: 138.59 },
+                    { step: 14, note: 110.00 },
+                    { step: 15, note: 138.59 }
+                ]
+            },
+            synth: {
+                bpm: 120,
+                name: "Beat It Retro (Built-in Synth)",
+                kick: [0, 2, 4, 6, 8, 10, 12, 14],
+                snare: [4, 12],
+                hihat: [1, 3, 5, 7, 9, 11, 13, 15],
+                bass: [
+                    { step: 0, note: 146.83 }, // D3
+                    { step: 2, note: 146.83 },
+                    { step: 4, note: 174.61 }, // F3
+                    { step: 6, note: 196.00 }, // G3
+                    { step: 8, note: 146.83 },
+                    { step: 10, note: 146.83 },
+                    { step: 12, note: 116.54 }, // A#2
+                    { step: 14, note: 130.81 }  // C3
+                ]
+            }
+        };
+
+        // Built-in public stream sources (safe high-quality remixes)
+        const trackPresets = {
+            billie: "https://ia800104.us.archive.org/21/items/8-bit-billie-jean/8-Bit%20Billie%20Jean.mp3",
+            synth: "https://ia903103.us.archive.org/1/items/Michael_Jackson_Beat_It_8_Bit_Instrumental/Michael%20Jackson%20-%20Beat%20It%20%288%20Bit%20Instrumental%29.mp3"
+        };
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioGain = audioCtx.createGain();
+            audioGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+            audioGain.connect(audioCtx.destination);
+
+            audioAnalyser = audioCtx.createAnalyser();
+            audioAnalyser.fftSize = 64;
+            audioGain.connect(audioAnalyser);
+        }
+
+        async function loadTrackFromURL(url, name) {
+            document.getElementById('now-playing-title').innerText = "Loading track...";
+            initAudio();
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Fetch response status: " + response.status);
+                const arrayBuffer = await response.arrayBuffer();
+                await new Promise((resolve, reject) => {
+                    audioCtx.decodeAudioData(arrayBuffer, (decodedBuffer) => {
+                        activeAudioBuffer = decodedBuffer;
+                        isSynthMode = false;
+                        document.getElementById('now-playing-title').innerText = name;
+                        document.getElementById('file-loaded-banner').classList.remove('hidden');
+                        document.getElementById('loaded-file-name').innerText = `Loaded: ${name}`;
+                        resolve();
+                    }, (err) => {
+                        reject(err);
+                    });
+                });
+            } catch (err) {
+                console.warn("Audio Load failed (likely due to sandbox CORS). Falling back to Offline Synth Engine:", err);
+                const isBillie = url.includes("billie") || url.includes("Billie") || url.includes("Retro");
+                fallbackToSynth(isBillie ? 'billie' : 'synth');
+            }
+        }
+
+        function fallbackToSynth(key) {
+            isSynthMode = true;
+            synthSongData = synthSongs[key];
+            activeAudioBuffer = null;
+            document.getElementById('now-playing-title').innerText = synthSongData.name;
+            document.getElementById('file-loaded-banner').classList.remove('hidden');
+            document.getElementById('loaded-file-name').innerText = `Active: ${synthSongData.name}`;
+        }
+
+        function playSelectedMusic() {
+            if (isPlaying) stopMusic();
+            initAudio();
+
+            if (isSynthMode) {
+                isPlaying = true;
+                synthStep = 0;
+                const stepInterval = (60 / synthSongData.bpm) / 4 * 1000;
+                synthTimer = setInterval(() => {
+                    playSynthStep();
+                }, stepInterval);
+            } else {
+                if (!activeAudioBuffer) return;
+                audioSource = audioCtx.createBufferSource();
+                audioSource.buffer = activeAudioBuffer;
+                audioSource.loop = true;
+                audioSource.connect(audioGain);
+                audioSource.start(0);
+                isPlaying = true;
+            }
+        }
+
+        function stopMusic() {
+            if (synthTimer) {
+                clearInterval(synthTimer);
+                synthTimer = null;
+            }
+            if (audioSource && isPlaying) {
+                try {
+                    audioSource.stop();
+                } catch (e) {}
+                audioSource = null;
+            }
+            isPlaying = false;
+        }
+
+        function playSynthStep() {
+            if (!audioCtx || !isPlaying || !synthSongData) return;
+            const now = audioCtx.currentTime;
+            const dest = audioAnalyser || audioGain;
+
+            // Kick Drum
+            if (synthSongData.kick.includes(synthStep)) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.12);
+                gain.gain.setValueAtTime(1.0, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+
+            // Snare Drum
+            if (synthSongData.snare.includes(synthStep)) {
+                const bufferSize = audioCtx.sampleRate * 0.12;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                noise.connect(gain);
+                gain.connect(dest);
+                noise.start(now);
+                noise.stop(now + 0.12);
+            }
+
+            // Hihats
+            if (synthSongData.hihat.includes(synthStep)) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.frequency.setValueAtTime(9000, now);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+
+            // Bassline Synthesizer
+            const bassNote = synthSongData.bass.find(b => b.step === synthStep);
+            if (bassNote) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(bassNote.note, now);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.connect(gain);
+                gain.connect(dest);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            }
+
+            synthStep = (synthStep + 1) % 16;
+        }
+
+        // Reactive 3D Lights loop using FFT Frequency Bands
+        function analyzeAudioFrequencies() {
+            if (!isPlaying || !audioAnalyser) return;
+            
+            const dataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
+            audioAnalyser.getByteFrequencyData(dataArray);
+
+            // Update DOM visualizer bars
+            const bars = document.querySelectorAll('.v-bar');
+            bars.forEach((bar, index) => {
+                const val = dataArray[index] || 10;
+                bar.style.height = `${(val / 255) * 100}%`;
+            });
+
+            // Pulse 3D Floor Grid & Spotlights based on bass energy
+            const bassEnergy = dataArray[1] || 10;
+            const midEnergy = dataArray[5] || 10;
+            const pulseFactor = 1.0 + (bassEnergy / 255) * 0.8;
+
+            // Make spotlights pulse
+            spotLights.forEach((spot, i) => {
+                spot.ref.intensity = spot.baseInt * (0.6 + (midEnergy / 255) * 1.5);
+            });
+
+            // Pulse the color grid lines slightly
+            if (floorGrid) {
+                const scale = 1.0 + (bassEnergy / 255) * 0.1;
+                floorGrid.scale.set(scale, 1, scale);
+            }
+        }
+
+        // SFX Vocal Cries Synthesizer
+        function playVocalSFX(type) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioGain);
+
+            if (type === 'hee-hee') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(1100, now);
+                osc.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            } else if (type === 'ow') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(1400, now);
+                osc.frequency.linearRampToValueAtTime(600, now + 0.18);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+        }
+
+        /* =========================================================================
+         * 4. COMBAT & RHYTHM HIGHWAY (3D ENTITY LOOPS)
+         * ========================================================================= */
+        let gameRunning = false;
+        let currentGameState = 'TITLE'; // TITLE, PLAYING, GAMEOVER
+        let score = 0;
+        let comboStreak = 0;
+        let comboMultiplier = 1;
+        let maxCombo = 0;
+        let stamina = 5;
+        let feverMeter = 0;
+        let isFeverActive = false;
+        let localHighscore = parseInt(localStorage.getItem('mj_3d_highscore')) || 0;
+        let goldRecords = parseInt(localStorage.getItem('mj_3d_records')) || 0;
+
+        let upgradeLevels = {
+            dodge: parseInt(localStorage.getItem('mj_3d_up_dodge')) || 1,
+            shout: parseInt(localStorage.getItem('mj_3d_up_shout')) || 1
+        };
+
+        // Highway Tracks & 3D Enemies lists
+        let rhythmTracks = { LEFT: [], RIGHT: [] };
+        let active3DEnemies = [];
+        let active3DBullets = [];
+
+        function updateGameProgress() {
+            // Highscore Setup
+            document.getElementById('ui-local-best').innerText = localHighscore;
+            document.getElementById('ui-currency').innerText = goldRecords;
+            document.getElementById('stat-score').innerText = score;
+            document.getElementById('stat-combo').innerText = `x${comboMultiplier}`;
+            document.getElementById('stat-max-combo').innerText = maxCombo;
+        }
+
+        // Procedural 3D Enemy Constructor (Walks down the line)
+        function spawn3DEnemy(lane) {
+            if (!gameRunning) return;
+
+            const enemyGroup = new THREE.Group();
+            
+            // Generate visual style
+            const skinMat = new THREE.MeshPhongMaterial({ color: 0x55aa55 }); // Zombie green
+            const clothMat = new THREE.MeshPhongMaterial({ color: 0x2e3b4e });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.4), clothMat);
+            body.position.y = 1.6;
+            enemyGroup.add(body);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), skinMat);
+            head.position.y = 2.1;
+            enemyGroup.add(head);
+
+            // Legs
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 6), clothMat);
+            leg.position.set(-0.15, 0.8, 0);
+            enemyGroup.add(leg);
+            
+            const leg2 = leg.clone();
+            leg2.position.x = 0.15;
+            enemyGroup.add(leg2);
+
+            // Set Position along Left or Right track lines
+            const laneX = lane === 'LEFT' ? -3 : 3;
+            enemyGroup.position.set(laneX, 0, -18);
+            scene.add(enemyGroup);
+
+            active3DEnemies.push({
+                ref: enemyGroup,
+                lane: lane,
+                z: -18,
+                speed: 0.08 + Math.random() * 0.04,
+                dying: false,
+                deathClock: 0,
+                shootCooldown: Math.random() * 200 + 100
+            });
+        }
+
+        function update3DEntities() {
+            // Handle sliding tracks of floating 3D hit rings
+            const now = Date.now();
+            
+            // Random Spawning of Beat Rings over timeline
+            if (Math.random() < 0.025) {
+                const side = Math.random() > 0.5 ? 'LEFT' : 'RIGHT';
+                rhythmTracks[side].push({
+                    spawnTime: now,
+                    targetTime: now + 2000, // exact 2 second highway travel
+                    hit: false
+                });
+            }
+
+            // Check Lanes & Auto Misses
+            ['LEFT', 'RIGHT'].forEach(side => {
+                rhythmTracks[side].forEach((beat, index) => {
+                    if (!beat.hit && now - beat.targetTime > 250) {
+                        // Stumbled
+                        rhythmTracks[side].splice(index, 1);
+                        handleRhythmRating("MISS");
+                    }
+                });
+            });
+
+            // Update 3D enemies moving forward toward camera
+            for (let i = active3DEnemies.length - 1; i >= 0; i--) {
+                const enemy = active3DEnemies[i];
+
+                if (enemy.dying) {
+                    enemy.deathClock += 0.1;
+                    enemy.ref.rotation.y += 0.3;
+                    enemy.ref.position.y += 0.15;
+                    enemy.ref.position.z -= 0.1;
+                    if (enemy.deathClock > 5) {
+                        scene.remove(enemy.ref);
+                        active3DEnemies.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                enemy.ref.position.z += enemy.speed;
+                
+                // Walking hip sway
+                enemy.ref.rotation.z = Math.sin(enemy.ref.position.z * 1.5) * 0.1;
+
+                // Projectile firing code for gangsters
+                if (enemy.ref.position.z > -8) {
+                    enemy.shootCooldown--;
+                    if (enemy.shootCooldown <= 0) {
+                        fire3DBullet(enemy.ref.position.x, enemy.ref.position.y + 0.4, enemy.ref.position.z);
+                        enemy.shootCooldown = 150 + Math.random() * 100;
+                    }
+                }
+
+                // Melee Collision
+                if (enemy.ref.position.z >= 2.5) {
+                    staminaDamage();
+                    scene.remove(enemy.ref);
+                    active3DEnemies.splice(i, 1);
+                }
+            }
+
+            // Update Bullet orbits
+            for (let i = active3DBullets.length - 1; i >= 0; i--) {
+                const bullet = active3DBullets[i];
+                bullet.ref.position.z += 0.18;
+
+                // Collision with player
+                if (bullet.ref.position.z >= 2.3 && bullet.ref.position.z <= 3.2) {
+                    if (mjAnimState === 'MOONWALK') {
+                        // Dodge Successful
+                        trigger3DAnimation('MOONWALK');
+                        scene.remove(bullet.ref);
+                        active3DBullets.splice(i, 1);
+                        showRatingText("DODGED!", "cyan");
+                        score += 50;
+                    } else {
+                        staminaDamage();
+                        scene.remove(bullet.ref);
+                        active3DBullets.splice(i, 1);
+                    }
+                } else if (bullet.ref.position.z > 5) {
+                    scene.remove(bullet.ref);
+                    active3DBullets.splice(i, 1);
+                }
+            }
+        }
+
+        function fire3DBullet(x, y, z) {
+            const sphere = new THREE.Mesh(
+                new THREE.SphereGeometry(0.12, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xffd700 })
+            );
+            sphere.position.set(x, y, z);
+            scene.add(sphere);
+            active3DBullets.push({ ref: sphere });
+        }
+
+        function staminaDamage() {
+            if (isFeverActive) return;
+            stamina--;
+            trigger3DAnimation('STUMBLE');
+            playVocalSFX('ow');
+            updateLivesUI();
+            showRatingText("STUMBLE!", "red");
+
+            if (stamina <= 0) {
+                endConcertSession();
+            }
+        }
+
+        function showRatingText(text, colorName) {
+            const target = document.getElementById('performance-rating-container');
+            const el = document.getElementById('perf-rating-text');
+            el.innerText = text;
+
+            if (colorName === "cyan") {
+                el.className = "arcade-font text-base md:text-xl text-cyan-400 neon-text-cyan drop-shadow-lg block animate-bounce";
+            } else if (colorName === "pink") {
+                el.className = "arcade-font text-base md:text-xl text-pink-400 neon-text-pink drop-shadow-lg block animate-bounce";
+            } else if (colorName === "red") {
+                el.className = "arcade-font text-base md:text-xl text-red-500 drop-shadow-lg block animate-pulse";
+            } else {
+                el.className = "arcade-font text-base md:text-xl text-yellow-400 drop-shadow-lg block animate-bounce";
+            }
+
+            target.classList.remove('hidden');
+            setTimeout(() => {
+                target.classList.add('hidden');
+            }, 800);
+        }
+
+        function updateLivesUI() {
+            const container = document.getElementById('lives-container');
+            container.innerHTML = '';
+            for (let i = 0; i < stamina; i++) {
+                container.innerHTML += '<i class="fa-solid fa-heart text-rose-500 text-sm animate-pulse"></i>';
+            }
+            if (stamina === 0) {
+                container.innerHTML = '<span class="text-rose-600 font-extrabold uppercase">STAGED</span>';
+            }
+        }
+
+        function triggerCombatStrike(side) {
+            // Attempt to hit closest enemy along lane
+            const targets = active3DEnemies.filter(e => e.lane === side && !e.dying);
+            if (targets.length > 0) {
+                targets.sort((a, b) => b.z - a.z);
+                const closest = targets[0];
+                if (closest.ref.position.z > -6) {
+                    closest.dying = true;
+                    score += 150 * comboMultiplier;
+                    playVocalSFX('hee-hee');
+                    showRatingText("KICK!", "pink");
+                }
+            }
+        }
+
+        /* =========================================================================
+         * 5. STAGE KEY INPUT RESOLUTION MATCH
+         * ========================================================================= */
+        function checkRhythmStrike(side) {
+            if (!gameRunning || currentGameState !== 'PLAYING') return;
+
+            const now = Date.now();
+            const candidateTrack = rhythmTracks[side];
+
+            if (candidateTrack.length > 0) {
+                candidateTrack.sort((a, b) => Math.abs(a.targetTime - now) - Math.abs(b.targetTime - now));
+                const closest = candidateTrack[0];
+                const diff = Math.abs(closest.targetTime - now);
+
+                // Timing precision standards
+                if (diff <= 80) {
+                    closest.hit = true;
+                    candidateTrack.shift();
+                    handleRhythmRating("PERFECT", side);
+                } else if (diff <= 180) {
+                    closest.hit = true;
+                    candidateTrack.shift();
+                    handleRhythmRating("GREAT", side);
+                } else if (diff <= 280) {
+                    closest.hit = true;
+                    candidateTrack.shift();
+                    handleRhythmRating("GOOD", side);
+                } else {
+                    handleRhythmRating("MISS");
+                }
+            } else {
+                handleRhythmRating("MISS");
+            }
+        }
+
+        function handleRhythmRating(rating, side = 'LEFT') {
+            if (rating === "MISS") {
+                comboStreak = 0;
+                comboMultiplier = 1;
+                trigger3DAnimation('STUMBLE');
+                showRatingText("MISS", "red");
+            } else {
+                comboStreak++;
+                if (comboStreak > maxCombo) maxCombo = comboStreak;
+
+                comboMultiplier = Math.min(10, Math.floor(comboStreak / 8) + 1);
+
+                let points = 50;
+                let addFever = 5;
+
+                if (rating === "PERFECT") {
+                    points = 150;
+                    addFever = 10;
+                    showRatingText("PERFECT! 🔥", "yellow");
+                    playVocalSFX('hee-hee');
+                } else if (rating === "GREAT") {
+                    points = 90;
+                    addFever = 7;
+                    showRatingText("GREAT!", "cyan");
+                } else {
+                    points = 50;
+                    addFever = 3;
+                    showRatingText("GOOD", "pink");
+                }
+
+                score += points * comboMultiplier;
+
+                // Accumulate fever energy
+                feverMeter = Math.min(100, feverMeter + addFever);
+                updateFeverUI();
+
+                // Character animations trigger
+                if (side === 'LEFT') {
+                    trigger3DAnimation('KICK');
+                    triggerCombatStrike('LEFT');
+                } else {
+                    trigger3DAnimation('SPIN');
+                    triggerCombatStrike('RIGHT');
+                }
+            }
+
+            updateGameProgress();
+        }
+
+        function updateFeverUI() {
+            const bar = document.getElementById('fever-bar');
+            bar.style.width = `${feverMeter}%`;
+            document.getElementById('fever-percentage').innerText = `${feverMeter}%`;
+            
+            if (feverMeter >= 100) {
+                bar.classList.add('animate-pulse');
+            } else {
+                bar.classList.remove('animate-pulse');
+            }
+        }
+
+        function activateFeverSolo() {
+            if (feverMeter < 100 || isFeverActive) return;
+
+            isFeverActive = true;
+            feverMeter = 0;
+            updateFeverUI();
+            showRatingText("FEVER SHOWTIME!", "yellow");
+            trigger3DAnimation('POSE');
+
+            // Eliminate all active screen enemies with a massive sonic shockwave
+            active3DEnemies.forEach(e => {
+                e.dying = true;
+                score += 200;
+            });
+
+            // Play celebratory vocal cry
+            playVocalSFX('hee-hee');
+
+            setTimeout(() => {
+                isFeverActive = false;
+                trigger3DAnimation('IDLE');
+            }, 4000);
+        }
+
+        function endConcertSession() {
+            gameRunning = false;
+            currentGameState = 'GAMEOVER';
+            stopMusic();
+
+            const retrievedRecords = Math.floor(score / 150);
+            goldRecords += retrievedRecords;
+            localStorage.setItem('mj_3d_records', goldRecords);
+
+            if (score > localHighscore) {
+                localHighscore = score;
+                localStorage.setItem('mj_3d_highscore', localHighscore);
+            }
+
+            document.getElementById('go-score').innerText = score;
+            document.getElementById('go-combo').innerText = maxCombo;
+            document.getElementById('go-earned').innerText = `+${retrievedRecords} 📀`;
+            
+            updateGameProgress();
+            
+            document.getElementById('state-gameover').classList.remove('hidden');
+        }
+
+        /* =========================================================================
+         * 6. UPGRADE SHOP SYSTEM
+         * ========================================================================= */
+        function loadUpgradeInterface() {
+            document.getElementById('lvl-dodge').innerText = `Lvl ${upgradeLevels.dodge}`;
+            document.getElementById('cost-dodge').innerText = upgradeLevels.dodge * 50;
+
+            document.getElementById('lvl-shout').innerText = `Lvl ${upgradeLevels.shout}`;
+            document.getElementById('cost-shout').innerText = upgradeLevels.shout * 100;
+        }
+
+        function handleUpgrade(type) {
+            let cost = 0;
+            if (type === 'dodge') cost = upgradeLevels.dodge * 50;
+            else if (type === 'shout') cost = upgradeLevels.shout * 100;
+
+            if (goldRecords >= cost) {
+                goldRecords -= cost;
+                upgradeLevels[type]++;
+                localStorage.setItem('mj_3d_records', goldRecords);
+                localStorage.setItem(`mj_3d_up_${type}`, upgradeLevels[type]);
+
+                playVocalSFX('hee-hee');
+                loadUpgradeInterface();
+                updateGameProgress();
+            } else {
+                showRatingText("INSUFFICIENT RECORDS!", "red");
+            }
+        }
+
+        /* =========================================================================
+         * 7. CORE LOOP & INITIALIZATION ORCHESTRATION
+         * ========================================================================= */
+        function masterGameLoop() {
+            requestAnimationFrame(masterGameLoop);
+
+            // WebGL animation updates
+            update3DAnimations();
+
+            // Run active combat loop if match initialized
+            if (gameRunning && currentGameState === 'PLAYING') {
+                update3DEntities();
+
+                // Spawn enemies periodically matching real timelines
+                if (Math.random() < 0.012) {
+                    spawn3DEnemy(Math.random() > 0.5 ? 'LEFT' : 'RIGHT');
+                }
+            }
+
+            // Real-time sound analyzer pulse
+            analyzeAudioFrequencies();
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            // Build Three.js scene
+            init3D();
+
+            // Setup Preset Songs Links
+            document.getElementById('preset-billie').onclick = () => {
+                loadTrackFromURL(trackPresets.billie, "Billie Jean (8-Bit Remix)");
+            };
+            document.getElementById('preset-synth').onclick = () => {
+                loadTrackFromURL(trackPresets.synth, "Beat It (Retro Cover)");
+            };
+
+            // Audio File Uploader Listener
+            document.getElementById('audio-file-input').onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                document.getElementById('now-playing-title').innerText = "Analyzing file...";
+                const fileReader = new FileReader();
+                fileReader.onload = function(evt) {
+                    initAudio();
+                    audioCtx.decodeAudioData(evt.target.result, (decodedBuffer) => {
+                        activeAudioBuffer = decodedBuffer;
+                        isSynthMode = false; // Disable synth when custom user tracks are uploaded
+                        document.getElementById('now-playing-title').innerText = file.name;
+                        document.getElementById('file-loaded-banner').classList.remove('hidden');
+                        document.getElementById('loaded-file-name').innerText = `Loaded: ${file.name}`;
+                    });
+                };
+                fileReader.readAsArrayBuffer(file);
+            };
+
+            // Exit Unlock Screen
+            document.getElementById('btn-unlock').onclick = function() {
+                initAudio();
+                if (!activeAudioBuffer) {
+                    // Force load preset default to make sure game is ready
+                    loadTrackFromURL(trackPresets.billie, "Billie Jean (8-Bit)").then(() => {
+                        document.getElementById('unlock-overlay').classList.add('scale-0');
+                        setTimeout(() => document.getElementById('unlock-overlay').classList.add('hidden'), 500);
+                    });
+                } else {
+                    document.getElementById('unlock-overlay').classList.add('scale-0');
+                    setTimeout(() => document.getElementById('unlock-overlay').classList.add('hidden'), 500);
+                }
+            };
+
+            // Start Concert Trigger
+            document.getElementById('btn-start').onclick = function() {
+                document.getElementById('state-title').classList.add('hidden');
+                
+                gameRunning = true;
+                currentGameState = 'PLAYING';
+                
+                score = 0;
+                comboStreak = 0;
+                comboMultiplier = 1;
+                maxCombo = 0;
+                stamina = 5;
+                feverMeter = 0;
+
+                // Wipe any old units
+                active3DEnemies.forEach(e => scene.remove(e.ref));
+                active3DBullets.forEach(b => scene.remove(b.ref));
+                active3DEnemies = [];
+                active3DBullets = [];
+                rhythmTracks = { LEFT: [], RIGHT: [] };
+
+                updateGameProgress();
+                updateLivesUI();
+                updateFeverUI();
+
+                playSelectedMusic();
+            };
+
+            // Restart Button
+            document.getElementById('btn-restart').onclick = function() {
+                document.getElementById('state-gameover').classList.add('hidden');
+                document.getElementById('btn-start').click();
+            };
+
+            // Register Input Events
+            window.onkeydown = function(e) {
+                if (e.key === 'ArrowLeft') {
+                    checkRhythmStrike('LEFT');
+                } else if (e.key === 'ArrowRight') {
+                    checkRhythmStrike('RIGHT');
+                } else if (e.key === 'ArrowDown') {
+                    // Activate moonwalk dodge state
+                    trigger3DAnimation('MOONWALK');
+                } else if (e.key === 'ArrowUp') {
+                    trigger3DAnimation('SPIN');
+                } else if (e.key === ' ') {
+                    e.preventDefault();
+                    activateFeverSolo();
+                }
+            };
+
+            // Virtual controls mappings
+            document.getElementById('vbtn-left').onclick = () => checkRhythmStrike('LEFT');
+            document.getElementById('vbtn-right').onclick = () => checkRhythmStrike('RIGHT');
+            document.getElementById('vbtn-down').onclick = () => trigger3DAnimation('MOONWALK');
+            document.getElementById('vbtn-up').onclick = () => trigger3DAnimation('SPIN');
+            document.getElementById('vbtn-fever').onclick = () => activateFeverSolo();
+
+            // Upgrades purchase bindings
+            document.getElementById('buy-dodge').onclick = () => handleUpgrade('dodge');
+            document.getElementById('buy-shout').onclick = () => handleUpgrade('shout');
+
+            // Guide triggers
+            document.getElementById('btn-how-to').onclick = () => document.getElementById('guide-modal').classList.remove('hidden');
+            document.getElementById('btn-close-guide').onclick = () => document.getElementById('guide-modal').classList.add('hidden');
+
+            loadUpgradeInterface();
+            updateGameProgress();
+
+            // Fire main thread loop
+            masterGameLoop();
+        };
+    </script>
+</body>
+</html>
